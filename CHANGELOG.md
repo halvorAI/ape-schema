@@ -2,6 +2,15 @@
 
 All notable changes to the Agent Payment Event (APE) schema. Versions follow `MAJOR.MINOR`; minor versions only add optional fields. Until v1.0, a minor version may still make breaking changes, and the changelog will say so.
 
+## 0.3.0
+
+Adds two rules and no fields, after an external review found that the record could claim more than it proves. **Breaking for producers that move to `0.3`:** an event that leaves out its instruction, owner or agent must now say so. `0.1` and `0.2` events are unchanged and stay valid under their own version; receivers accept all three.
+
+- **Declared gaps:** a payment event with no `instruction`, any event whose `owner.type` is `unknown`, and any event whose `agent.id` is `unattributed` must list that field in `attribution_gaps`. Silence, or an empty list, now means "nothing is missing", and the schema refuses an event that contradicts it.
+- **Agent key thumbprint:** `agent.key_thumbprint` is an RFC 7638 JWK thumbprint (base64url SHA-256, no padding, 43 characters), so receivers can compare it with the `cnf.jwk` of an AP2 or Verifiable Intent mandate.
+- **Docs:** the README says what a record proves and what it does not (instructions are committed, not disclosed; the hash chain covers what was received; identity holds when a key is checked; a buyer and seller record are matched, not proven, on a shared payment id; which evidence is verifiable and which is asserted).
+- **Examples:** the three v0.2 examples, as v0.3.
+
 ## 0.2.0
 
 Adds optional fields and one event type. A `0.1` event is unchanged and stays valid; an event says `"ape_version": "0.2"` to use anything below. The JWS header `ape` matches the event's `ape_version`.

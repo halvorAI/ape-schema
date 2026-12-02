@@ -1,12 +1,12 @@
 # Fields
 
-Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0.2 once it says `"ape_version": "0.2"`; v0.1 stays published at [`ape/v0.1.json`](../ape/v0.1.json).
+Generated from [`ape/v0.3.json`](../ape/v0.3.json). v0.3 has the v0.2 fields and two rules (below): every v0.2 event is valid v0.3 once it says `"ape_version": "0.3"`, declares what it leaves out and carries an RFC 7638 thumbprint if any. v0.1 and v0.2 stay published at [`ape/v0.1.json`](../ape/v0.1.json) and [`ape/v0.2.json`](../ape/v0.2.json).
 
 ## Payment event fields
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
-| `ape_version` | const | yes | `"0.2"` |
+| `ape_version` | const | yes | `"0.3"` |
 | `id` | string | yes | length 8 to 128 |
 | `occurred_at` | string | yes | format date-time |
 | `environment` | enum | yes | `test`, `live` |
@@ -20,7 +20,7 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 | `agent.name` | string | no | max length 128 |
 | `agent.framework` | string | no | max length 64 |
 | `agent.version` | string | no | max length 64 |
-| `agent.key_thumbprint` | string | no | max length 64 |
+| `agent.key_thumbprint` | string | no | pattern `^[A-Za-z0-9_-]{43}$`; RFC 7638 JWK thumbprint of the agent's key: base64url SHA-256, no padding |
 | `agent.kya` | object | no | |
 | `agent.kya.provider` | string | yes | max length 64 |
 | `agent.kya.subject` | string | yes | max length 256 |
@@ -136,7 +136,7 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
-| `ape_version` | const | yes | `"0.2"` |
+| `ape_version` | const | yes | `"0.3"` |
 | `id` | string | yes | length 8 to 128 |
 | `occurred_at` | string | yes | format date-time |
 | `environment` | enum | yes | `test`, `live` |
@@ -150,7 +150,7 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 | `agent.name` | string | no | max length 128 |
 | `agent.framework` | string | no | max length 64 |
 | `agent.version` | string | no | max length 64 |
-| `agent.key_thumbprint` | string | no | max length 64 |
+| `agent.key_thumbprint` | string | no | pattern `^[A-Za-z0-9_-]{43}$`; RFC 7638 JWK thumbprint of the agent's key: base64url SHA-256, no padding |
 | `agent.kya` | object | no | |
 | `agent.kya.provider` | string | yes | max length 64 |
 | `agent.kya.subject` | string | yes | max length 256 |
@@ -240,3 +240,9 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 - Each `attribution_gaps` field appears at most once. JSON Schema cannot express this check.
 - An `agent.reported` event has no `payment`, `payee`, `instrument` or `delivery`, and requires `instruction` and `report`. It is not a payment.
 - `tool.response` and `chain.receipt` evidence are captured by the producer, so receivers keep and hash them but report them as unverifiable, never invalid.
+
+### v0.3 rules
+
+- A payment event with no `instruction`, any event whose `owner.type` is `unknown`, and any event whose `agent.id` is `unattributed` must list that field in `attribution_gaps`. An empty list, or no list, says nothing is missing. A receiver should report a missing field with no entry, in an older event, as undeclared, never as complete.
+- `agent.key_thumbprint` is an RFC 7638 JWK thumbprint: base64url SHA-256 with no padding, 43 characters, so it can be compared with the `cnf.jwk` of an AP2 or Verifiable Intent mandate.
+- `0.1` and `0.2` events are unchanged and stay valid under their own version.

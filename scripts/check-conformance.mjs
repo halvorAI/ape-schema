@@ -12,6 +12,7 @@ const ajv = new Ajv2020({ strict: false, allErrors: true });
 addFormats(ajv);
 const validate01 = ajv.compile(read('ape/v0.1.json'));
 const validate02 = ajv.compile(read('ape/v0.2.json'));
+const validate03 = ajv.compile(read('ape/v0.3.json'));
 
 // The free-text fields, exactly as docs/FIELDS.md lists them.
 function freeText(event) {
@@ -56,7 +57,8 @@ function containsPan(text) {
 
 /** 'valid', or the first rule an event breaks: 'schema' or 'pan'. */
 function verdict(event) {
-  const validate = event.ape_version === '0.2' ? validate02 : validate01;
+  const validate =
+    event.ape_version === '0.3' ? validate03 : event.ape_version === '0.2' ? validate02 : validate01;
   if (!validate(event)) return { result: 'schema', why: ajv.errorsText(validate.errors) };
   const hit = freeText(event).find(([, text]) => containsPan(text));
   if (hit) return { result: 'pan', why: `card number in ${hit[0]}` };
@@ -129,6 +131,23 @@ for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((
   const mixed = { ...read('examples/x402-settled.json'), source: { ...read('examples/x402-settled.json').source, perspective: 'payer' } };
   if (validate01(mixed)) {
     console.error('a 0.1 event with source.perspective passed ape/v0.1.json');
+    process.exitCode = 1;
+  }
+}
+
+{
+  // v0.3: leaving out a gap, or a malformed thumbprint, fails v0.3 but not v0.2.
+  const seller = read('examples/x402-settled-payee-observed.v0.3.json');
+  const undeclared = { ...seller, attribution_gaps: seller.attribution_gaps.filter((g) => g.field !== 'owner') };
+  const badThumbprint = { ...seller, agent: { ...seller.agent, key_thumbprint: 'not-a-thumbprint' } };
+  for (const [name, event] of [['undeclared owner gap', undeclared], ['malformed thumbprint', badThumbprint]]) {
+    if (validate03(event)) {
+      console.error(`v0.3 accepted an event with an ${name}`);
+      process.exitCode = 1;
+    }
+  }
+  if (!validate02({ ...undeclared, ape_version: '0.2' })) {
+    console.error('v0.2 refused an event that is valid under v0.2');
     process.exitCode = 1;
   }
 }
