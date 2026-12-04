@@ -64,7 +64,10 @@
       "facilitator": "https://x402.org/facilitator",
       "submitter": "0x4Fd1A0b6c2E8f3d7B9a5C1e6F0d2B8a4C7e9F3d1",
       "payment_flow": "authorization"
-    }
+    },
+    "join_key": "x402:eip155:8453:0x5c0f3c1a9e2b7d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f",
+    "settled_at": "2026-11-20T15:02:09.000Z",
+    "settled_at_source": "block"
   },
   "payee": {
     "type": "api_provider",

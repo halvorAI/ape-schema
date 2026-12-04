@@ -4,14 +4,19 @@ All notable changes to the Agent Payment Event (APE) schema. Versions follow `MA
 
 ## 0.3.0
 
-Adds two rules and no fields, after an external review found that the record could claim more than it proves. **Breaking for producers that move to `0.3`:** an event that leaves out its instruction, owner or agent must now say so. `0.1` and `0.2` events are unchanged and stay valid under their own version; receivers accept all three.
+Adds two rules and a few optional fields, after an external review found that the record could claim more than it proves. **Breaking for producers that move to `0.3`:** an event that leaves out its instruction, owner or agent must now say so. `0.1` and `0.2` events are unchanged and stay valid under their own version; receivers accept all three.
 
-Reviewed by SHado ([@dak_shado](https://x.com/dak_shado)), whose review of the v0.2 documentation led to the two v0.3 rules and to "What a record proves, and what it does not" in the README.
+Reviewed by SHado ([@dak_shado](https://x.com/dak_shado)), whose review of the v0.2 documentation led to the two v0.3 rules, the optional fields below and "What a record proves, and what it does not" in the README.
 
 - **Declared gaps:** a payment event with no `instruction`, any event whose `owner.type` is `unknown`, and any event whose `agent.id` is `unattributed` must list that field in `attribution_gaps`. Silence, or an empty list, now means "nothing is missing", and the schema refuses an event that contradicts it.
 - **Agent key thumbprint:** `agent.key_thumbprint` is an RFC 7638 JWK thumbprint (base64url SHA-256, no padding, 43 characters), so receivers can compare it with the `cnf.jwk` of an AP2 or Verifiable Intent mandate.
+- **Optional fields** (only in an event that says `0.3`):
+  - `payment.join_key`: one value on the payer's and the payee's record of a payment, derived from the rail (`x402:<chain>:<nonce>`, `card:<network transaction id>`, `bank:<end-to-end id or trace number>`, `checkout:<checkout_digest>`). Two records with the same key are matched, not proven to be one transfer.
+  - `payment.settled_at` with `settled_at_source` (`block`, `network`, `processor`): when the rail says the money moved, by the rail's own clock.
+  - `source.stream_id`, `source.seq` and `source.prev_hash`: a producer's own stream becomes a chain, so a missing event leaves a hole in `seq` and an edited one breaks the next `prev_hash`.
+  - `agent.payment_addresses`: the wallets the agent pays from, so a payee-side record of a payment from one of them can name the agent.
 - **Docs:** the README says what a record proves and what it does not (instructions are committed, not disclosed; the hash chain covers what was received; identity holds when a key is checked; a buyer and seller record are matched, not proven, on a shared payment id; which evidence is verifiable and which is asserted).
-- **Examples:** the three v0.2 examples, as v0.3.
+- **Examples:** the three v0.2 examples, as v0.3, using the optional fields.
 
 ## 0.2.0
 

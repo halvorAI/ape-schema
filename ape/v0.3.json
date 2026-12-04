@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schema.halvorai.com/ape/v0.3.json",
   "title": "Agent Payment Event (APE) v0.3",
-  "description": "APE v0.3: the v0.2 fields with two rules that close gaps an external review found. An event that leaves out its instruction, has an unknown owner or an unattributed agent must say so in attribution_gaps; agent.key_thumbprint is an RFC 7638 JWK thumbprint (base64url SHA-256, 43 characters). No fields are added. See specs/02-ape-schema.md section 6.2.",
+  "description": "APE v0.3: the v0.2 fields, two rules that close gaps an external review found, and a few optional fields. An event that leaves out its instruction, has an unknown owner or an unattributed agent must say so in attribution_gaps; agent.key_thumbprint is an RFC 7638 JWK thumbprint (base64url SHA-256, 43 characters). Optional: payment.join_key, payment.settled_at with settled_at_source, source.stream_id with seq and prev_hash, and agent.payment_addresses. See specs/02-ape-schema.md section 6.2.",
   "oneOf": [
     {
       "type": "object",
@@ -74,8 +74,72 @@
                 "facilitator",
                 "network"
               ]
+            },
+            "stream_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "description": "One producer process's event stream; a new process starts a new stream."
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Position in the stream: 1 for its first event."
+            },
+            "prev_hash": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "SHA-256 of the JCS form of the stream's previous event, as signed. Required when seq is 2 or more."
             }
-          }
+          },
+          "dependentRequired": {
+            "seq": [
+              "stream_id"
+            ],
+            "stream_id": [
+              "seq"
+            ],
+            "prev_hash": [
+              "seq"
+            ]
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "seq"
+                ],
+                "properties": {
+                  "seq": {
+                    "minimum": 2
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "prev_hash"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "seq"
+                ],
+                "properties": {
+                  "seq": {
+                    "const": 1
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "prev_hash"
+                  ]
+                }
+              }
+            }
+          ]
         },
         "agent": {
           "type": "object",
@@ -130,6 +194,31 @@
                   "format": "date-time"
                 }
               }
+            },
+            "payment_addresses": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "network",
+                  "address"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "network": {
+                    "type": "string",
+                    "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$",
+                    "description": "CAIP-2 chain id"
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "description": "The wallets the agent pays from."
             }
           }
         },
@@ -695,6 +784,23 @@
                   "maxLength": 128
                 }
               }
+            },
+            "join_key": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+:[!-~]{1,250}$",
+              "description": "The same value on the payer's and the payee's record of one payment, derived from the rail: x402:<chain>:<nonce>, card:<network transaction id>, bank:<end-to-end id or trace number>, checkout:<checkout_digest>."
+            },
+            "settled_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the rail says the money moved, from the rail's own clock."
+            },
+            "settled_at_source": {
+              "enum": [
+                "block",
+                "network",
+                "processor"
+              ]
             }
           },
           "allOf": [
@@ -994,7 +1100,15 @@
                 ]
               }
             }
-          ]
+          ],
+          "dependentRequired": {
+            "settled_at": [
+              "settled_at_source"
+            ],
+            "settled_at_source": [
+              "settled_at"
+            ]
+          }
         },
         "payee": {
           "type": "object",
@@ -1384,8 +1498,72 @@
                 "facilitator",
                 "network"
               ]
+            },
+            "stream_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "description": "One producer process's event stream; a new process starts a new stream."
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Position in the stream: 1 for its first event."
+            },
+            "prev_hash": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "SHA-256 of the JCS form of the stream's previous event, as signed. Required when seq is 2 or more."
             }
-          }
+          },
+          "dependentRequired": {
+            "seq": [
+              "stream_id"
+            ],
+            "stream_id": [
+              "seq"
+            ],
+            "prev_hash": [
+              "seq"
+            ]
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "seq"
+                ],
+                "properties": {
+                  "seq": {
+                    "minimum": 2
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "prev_hash"
+                ]
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "seq"
+                ],
+                "properties": {
+                  "seq": {
+                    "const": 1
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": [
+                    "prev_hash"
+                  ]
+                }
+              }
+            }
+          ]
         },
         "agent": {
           "type": "object",
@@ -1440,6 +1618,31 @@
                   "format": "date-time"
                 }
               }
+            },
+            "payment_addresses": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": [
+                  "network",
+                  "address"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "network": {
+                    "type": "string",
+                    "pattern": "^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$",
+                    "description": "CAIP-2 chain id"
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "description": "The wallets the agent pays from."
             }
           }
         },

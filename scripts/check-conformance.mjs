@@ -120,8 +120,20 @@ if (failures.length > 0) {
 }
 console.log(`All ${passed} conformance checks passed.`);
 
+/** The event without the v0.3 optional fields, which a 0.1 or 0.2 event may not carry. */
+function withoutV03Fields(event) {
+  const { stream_id, seq, prev_hash, ...source } = event.source;
+  const { payment_addresses, ...agent } = event.agent;
+  const out = { ...event, source, agent };
+  if (event.payment) {
+    const { join_key, settled_at, settled_at_source, ...payment } = event.payment;
+    out.payment = payment;
+  }
+  return out;
+}
+
 for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((f) => f.endsWith('.json') && !f.includes('.v0.2.'))) {
-  const event = { ...read(`examples/${file}`), ape_version: '0.2' };
+  const event = { ...withoutV03Fields(read(`examples/${file}`)), ape_version: '0.2' };
   if (!validate02(event)) {
     console.error(`examples/${file} as 0.2: ${ajv.errorsText(validate02.errors)}`);
     process.exitCode = 1;
@@ -146,8 +158,34 @@ for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((
       process.exitCode = 1;
     }
   }
-  if (!validate02({ ...undeclared, ape_version: '0.2' })) {
+  if (!validate02({ ...withoutV03Fields(undeclared), ape_version: '0.2' })) {
     console.error('v0.2 refused an event that is valid under v0.2');
+    process.exitCode = 1;
+  }
+}
+
+{
+  // v0.3 optional fields: their rules hold, and a 0.2 event may not carry them.
+  const payer = read('examples/stablecoin-settled-payer-side.v0.3.json');
+  const src = payer.source;
+  const { prev_hash, ...noPrev } = src;
+  const { seq, ...noSeq } = src;
+  const { settled_at_source, ...noSource } = payer.payment;
+  const broken = [
+    ['seq without prev_hash', { ...payer, source: noPrev }],
+    ['stream_id without seq', { ...payer, source: noSeq }],
+    ['prev_hash at seq 1', { ...payer, source: { ...src, seq: 1 } }],
+    ['settled_at without its source', { ...payer, payment: noSource }],
+    ['malformed join_key', { ...payer, payment: { ...payer.payment, join_key: 'X402 nonce' } }],
+  ];
+  for (const [name, event] of broken) {
+    if (validate03(event)) {
+      console.error(`v0.3 accepted an event with ${name}`);
+      process.exitCode = 1;
+    }
+  }
+  if (validate02({ ...payer, ape_version: '0.2' })) {
+    console.error('v0.2 accepted an event that uses v0.3 fields');
     process.exitCode = 1;
   }
 }

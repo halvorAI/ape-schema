@@ -8,7 +8,10 @@
     "id": "src_01JD3B0A1B2C3D4E5F6G7H8J9K",
     "sdk": "@halvorai/ingest@0.5.0",
     "adapter": "custom",
-    "perspective": "payer"
+    "perspective": "payer",
+    "stream_id": "strm_01JD3B9Q8P7N6M5K4J3H2G1F0E",
+    "seq": 3,
+    "prev_hash": "sha256:8888888888888888888888888888888888888888888888888888888888888888"
   },
   "agent": {
     "id": "agt_research_buyer",

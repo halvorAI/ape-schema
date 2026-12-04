@@ -8,12 +8,21 @@
     "id": "src_01JD3B0A1B2C3D4E5F6G7H8J9K",
     "sdk": "@halvorai/ingest@0.5.0",
     "adapter": "custom",
-    "perspective": "payer"
+    "perspective": "payer",
+    "stream_id": "strm_01JD3B9Q8P7N6M5K4J3H2G1F0E",
+    "seq": 2,
+    "prev_hash": "sha256:7777777777777777777777777777777777777777777777777777777777777777"
   },
   "agent": {
     "id": "agt_research_buyer",
     "name": "Research buyer",
-    "key_thumbprint": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
+    "key_thumbprint": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs",
+    "payment_addresses": [
+      {
+        "network": "eip155:8453",
+        "address": "0x857b06519E91e3A54538791bDbb0E22373e36b66"
+      }
+    ]
   },
   "owner": {
     "id": "own_sample_person",
@@ -86,7 +95,10 @@
       "network": "eip155:8453",
       "tx_hash": "0x3c5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c",
       "log_index": 4
-    }
+    },
+    "join_key": "checkout:Xk3h2m8QpL0vN7rT4yW1zA6bC9dE5fG2hJ8kM3nP0qR",
+    "settled_at": "2026-11-24T12:00:05.000Z",
+    "settled_at_source": "block"
   },
   "payee": {
     "type": "business",
