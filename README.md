@@ -189,6 +189,8 @@ All 82 conformance checks passed.
 
 ## What a record proves, and what it does not
 
+These limits were set out in an independent review of v0.2 by SHado ([@dak_shado](https://x.com/dak_shado)).
+
 - **Instruction.** An event carries a hash of the instruction, not its text. It shows the payment was made under a committed instruction. Whether the payment stayed inside what the owner asked for can be checked only when the owner discloses the text, or when the network mandate (AP2, Verifiable Intent) travels as evidence and its limits are checked.
 - **Gaps.** Before v0.3, an event could leave out its instruction without saying so. A receiver should report a missing field with no `attribution_gaps` entry as undeclared, never as complete.
 - **Identity.** `agent.id` is the producer's own name for the agent. It is bound to a key only when the event carries `agent.key_thumbprint` and a verifier checks it against the key in a mandate (`cnf.jwk`), or when `agent.kya` names an identity provider whose attestation is checked. The event signature proves which source sent the event, not which agent acted.
