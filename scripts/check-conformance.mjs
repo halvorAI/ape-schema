@@ -177,6 +177,9 @@ for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((
     ['prev_hash at seq 1', { ...payer, source: { ...src, seq: 1 } }],
     ['settled_at without its source', { ...payer, payment: noSource }],
     ['malformed join_key', { ...payer, payment: { ...payer.payment, join_key: 'X402 nonce' } }],
+    ['an x402 join_key on a stablecoin payment', { ...payer, payment: { ...payer.payment, join_key: 'x402:eip155:8453:0xab' } }],
+    ['a bank join_key on a stablecoin payment', { ...payer, payment: { ...payer.payment, join_key: 'bank:E2E-1' } }],
+    ['a card join_key on an x402 payment', (() => { const e = read('examples/x402-settled-payee-observed.v0.3.json'); return { ...e, payment: { ...e.payment, join_key: 'card:583012' } }; })()],
   ];
   for (const [name, event] of broken) {
     if (validate03(event)) {

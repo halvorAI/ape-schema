@@ -175,7 +175,7 @@ npm ci && npm test
 ```
 
 ```text
-All 82 conformance checks passed.
+All 88 conformance checks passed.
 ```
 
 ## Design goals
@@ -193,10 +193,10 @@ These limits were set out in an independent review of v0.2 by SHado ([@dak_shado
 
 - **Instruction.** An event carries a hash of the instruction, not its text. It shows the payment was made under a committed instruction. Whether the payment stayed inside what the owner asked for can be checked only when the owner discloses the text, or when the network mandate (AP2, Verifiable Intent) travels as evidence and its limits are checked.
 - **Gaps.** Before v0.3, an event could leave out its instruction without saying so. A receiver should report a missing field with no `attribution_gaps` entry as undeclared, never as complete.
-- **Identity.** `agent.id` is the producer's own name for the agent. It is bound to a key only when the event carries `agent.key_thumbprint` and a verifier checks it against the key in a mandate (`cnf.jwk`), or when `agent.kya` names an identity provider whose attestation is checked. The event signature proves which source sent the event, not which agent acted. A payee-side record sees a wallet, not an agent; from v0.3 a producer can list the wallets an agent pays from in `agent.payment_addresses`, which is the producer's claim, not a proof of control.
+- **Identity.** `agent.id` is the producer's own name for the agent. It is bound to a key only when the event carries `agent.key_thumbprint` and a verifier checks it against the key in a mandate (`cnf.jwk`), or when `agent.kya` names an identity provider whose attestation is checked. The event signature proves which source sent the event, not which agent acted. A payee-side record sees a wallet, not an agent; from v0.3 a producer can list the wallets an agent pays from in `agent.payment_addresses`, which is the producer's claim, not a proof of control. An event with neither `agent.key_thumbprint` nor `agent.kya` is unbound: HalvorAI evidence packs say `identity: unbound` for it rather than leaving it blank.
 - **Time.** `occurred_at` is the producer's clock. From v0.3, `payment.settled_at` carries the rail's own time and `settled_at_source` says whether it came from a block, the card network or a processor.
 - **Tamper evidence.** Signatures and a receiver's hash chain show that events were not changed after they were received. They cannot show that a producer reported every payment. From v0.3 a producer can chain its own stream with `source.stream_id`, `seq` and `prev_hash`, so a receiver sees an event that never arrived or was changed after the next one was made. Payments the producer never recorded still leave no trace.
-- **Joining two sides.** A payer-side and a payee-side record with the same `payment.payment_id` (for x402, network and EIP-3009 nonce) or the same `payment.checkout_digest` are matched on a shared payment id. From v0.3 both sides can carry `payment.join_key`, derived from the rail (`x402:`, `card:`, `bank:` or `checkout:`), so card and bank records can be matched too. That is a match, not a proof that both describe one transfer, until the rail's own record is checked.
+- **Joining two sides.** A payer-side and a payee-side record with the same `payment.payment_id` (for x402, network and EIP-3009 nonce) or the same `payment.checkout_digest` are matched on a shared payment id. From v0.3 both sides can carry `payment.join_key`, derived from the rail (`x402:`, `card:`, `bank:` or `checkout:`), so card and bank records can be matched too. The prefix must suit the rail (`x402:` on x402, `card:` on card and Stripe, `bank:` on bank transfers, `checkout:` on any rail and the only one for stablecoin and MPP), and a receiver must recompute the key from the rail ids in the event and not report a key that disagrees as a match. That is a match, not a proof that both describe one transfer, until the rail's own record is checked.
 - **Evidence.** Network proofs (AP2, Verifiable Intent, TAP, x402 payment payloads) can be checked by anyone. Stripe objects, MPP receipts, agentic token metadata, x402 settlement responses, on-chain receipts and tool responses are what the producer or facilitator reported, and should be shown as asserted. `payee.receipt_key` is carried, not verified.
 
 ## Signing

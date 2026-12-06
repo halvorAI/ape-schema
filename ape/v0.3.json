@@ -1099,6 +1099,102 @@
                   "failure_reason"
                 ]
               }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "x402"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(x402|checkout):"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "card"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(card|checkout):"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "stripe"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(card|checkout):"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "bank_transfer"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(bank|checkout):"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "stablecoin"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(checkout):"
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "rail": {
+                    "const": "mpp"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "join_key": {
+                    "pattern": "^(checkout):"
+                  }
+                }
+              }
             }
           ],
           "dependentRequired": {
