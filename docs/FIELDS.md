@@ -1,12 +1,12 @@
 # Fields
 
-Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0.2 once it says `"ape_version": "0.2"`; v0.1 stays published at [`ape/v0.1.json`](../ape/v0.1.json).
+Generated from [`ape/v0.3.json`](../ape/v0.3.json). v0.3 has the v0.2 fields, a few optional fields and two rules (below): every v0.2 event is valid v0.3 once it says `"ape_version": "0.3"`, declares what it leaves out and carries an RFC 7638 thumbprint if any. v0.1 and v0.2 stay published at [`ape/v0.1.json`](../ape/v0.1.json) and [`ape/v0.2.json`](../ape/v0.2.json).
 
 ## Payment event fields
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
-| `ape_version` | const | yes | `"0.2"` |
+| `ape_version` | const | yes | `"0.3"` |
 | `id` | string | yes | length 8 to 128 |
 | `occurred_at` | string | yes | format date-time |
 | `environment` | enum | yes | `test`, `live` |
@@ -15,17 +15,23 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 | `source.sdk` | string | yes | max length 64 |
 | `source.adapter` | enum | yes | `stripe`, `stripe-issuing`, `x402-client`, `x402-server`, `mpp-server`, `mcp`, `manual`, `custom` |
 | `source.perspective` | enum | no | `payer`, `payee`, `facilitator`, `network` |
+| `source.stream_id` | string | no | pattern `^[A-Za-z0-9_-]{8,64}$`; One producer process's event stream; a new process starts a new stream. |
+| `source.seq` | integer | no | Position in the stream: 1 for its first event. |
+| `source.prev_hash` | string | no | pattern `^sha256:[0-9a-f]{64}$`; SHA-256 of the JCS form of the stream's previous event, as signed. Required when seq is 2 or more. |
 | `agent` | object | yes | |
 | `agent.id` | string | yes | max length 128 |
 | `agent.name` | string | no | max length 128 |
 | `agent.framework` | string | no | max length 64 |
 | `agent.version` | string | no | max length 64 |
-| `agent.key_thumbprint` | string | no | max length 64 |
+| `agent.key_thumbprint` | string | no | pattern `^[A-Za-z0-9_-]{43}$`; RFC 7638 JWK thumbprint of the agent's key: base64url SHA-256, no padding |
 | `agent.kya` | object | no | |
 | `agent.kya.provider` | string | yes | max length 64 |
 | `agent.kya.subject` | string | yes | max length 256 |
 | `agent.kya.assurance` | string | no | max length 64 |
 | `agent.kya.verified_at` | string | no | format date-time |
+| `agent.payment_addresses` | array | no | at most 8 items; The wallets the agent pays from. |
+| `agent.payment_addresses[].network` | string | yes | pattern `^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$`; CAIP-2 chain id |
+| `agent.payment_addresses[].address` | string | yes | length 1 to 128 |
 | `owner` | object | yes | |
 | `owner.id` | string | yes | max length 128 |
 | `owner.type` | enum | yes | `person`, `business`, `unknown` |
@@ -97,6 +103,9 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 | `payment.intermediary.name` | string | no | max length 128 |
 | `payment.intermediary.id` | string | no | max length 128 |
 | `payment.intermediary.ref_tag` | string | no | max length 128 |
+| `payment.join_key` | string | no | pattern `^[a-z0-9]+:[!-~]{1,250}$`; The same value on the payer's and the payee's record of one payment, derived from the rail: x402:<chain>:<nonce>, card:<network transaction id>, bank:<end-to-end id or trace number>, checkout:<checkout_digest>. |
+| `payment.settled_at` | string | no | format date-time; When the rail says the money moved, from the rail's own clock. |
+| `payment.settled_at_source` | enum | no | `block`, `network`, `processor` |
 | `payee` | object | yes | |
 | `payee.type` | enum | yes | `merchant`, `api_provider`, `wallet`, `business`, `person` |
 | `payee.name` | string | no | max length 256 |
@@ -136,7 +145,7 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
-| `ape_version` | const | yes | `"0.2"` |
+| `ape_version` | const | yes | `"0.3"` |
 | `id` | string | yes | length 8 to 128 |
 | `occurred_at` | string | yes | format date-time |
 | `environment` | enum | yes | `test`, `live` |
@@ -145,17 +154,23 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 | `source.sdk` | string | yes | max length 64 |
 | `source.adapter` | enum | yes | `stripe`, `stripe-issuing`, `x402-client`, `x402-server`, `mpp-server`, `mcp`, `manual`, `custom` |
 | `source.perspective` | enum | no | `payer`, `payee`, `facilitator`, `network` |
+| `source.stream_id` | string | no | pattern `^[A-Za-z0-9_-]{8,64}$`; One producer process's event stream; a new process starts a new stream. |
+| `source.seq` | integer | no | Position in the stream: 1 for its first event. |
+| `source.prev_hash` | string | no | pattern `^sha256:[0-9a-f]{64}$`; SHA-256 of the JCS form of the stream's previous event, as signed. Required when seq is 2 or more. |
 | `agent` | object | yes | |
 | `agent.id` | string | yes | max length 128 |
 | `agent.name` | string | no | max length 128 |
 | `agent.framework` | string | no | max length 64 |
 | `agent.version` | string | no | max length 64 |
-| `agent.key_thumbprint` | string | no | max length 64 |
+| `agent.key_thumbprint` | string | no | pattern `^[A-Za-z0-9_-]{43}$`; RFC 7638 JWK thumbprint of the agent's key: base64url SHA-256, no padding |
 | `agent.kya` | object | no | |
 | `agent.kya.provider` | string | yes | max length 64 |
 | `agent.kya.subject` | string | yes | max length 256 |
 | `agent.kya.assurance` | string | no | max length 64 |
 | `agent.kya.verified_at` | string | no | format date-time |
+| `agent.payment_addresses` | array | no | at most 8 items; The wallets the agent pays from. |
+| `agent.payment_addresses[].network` | string | yes | pattern `^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$`; CAIP-2 chain id |
+| `agent.payment_addresses[].address` | string | yes | length 1 to 128 |
 | `owner` | object | yes | |
 | `owner.id` | string | yes | max length 128 |
 | `owner.type` | enum | yes | `person`, `business`, `unknown` |
@@ -240,3 +255,11 @@ Generated from [`ape/v0.2.json`](../ape/v0.2.json). Every v0.1 event is valid v0
 - Each `attribution_gaps` field appears at most once. JSON Schema cannot express this check.
 - An `agent.reported` event has no `payment`, `payee`, `instrument` or `delivery`, and requires `instruction` and `report`. It is not a payment.
 - `tool.response` and `chain.receipt` evidence are captured by the producer, so receivers keep and hash them but report them as unverifiable, never invalid.
+
+### v0.3 rules
+
+- A payment event with no `instruction`, any event whose `owner.type` is `unknown`, and any event whose `agent.id` is `unattributed` must list that field in `attribution_gaps`. An empty list, or no list, says nothing is missing. A receiver should report a missing field with no entry, in an older event, as undeclared, never as complete.
+- `agent.key_thumbprint` is an RFC 7638 JWK thumbprint: base64url SHA-256 with no padding, 43 characters, so it can be compared with the `cnf.jwk` of an AP2 or Verifiable Intent mandate.
+- `payment.settled_at` and `settled_at_source` go together. `source.seq` and `source.stream_id` go together; `source.prev_hash` is required when `seq` is 2 or more and absent when it is 1. The v0.3 optional fields are refused in a `0.1` or `0.2` event.
+- The `payment.join_key` prefix must suit `payment.rail`: `x402` takes `x402:` or `checkout:`, `card` and `stripe` take `card:` or `checkout:`, `bank_transfer` takes `bank:` or `checkout:`, `stablecoin` and `mpp` take `checkout:` only. Receivers must recompute the key from the rail ids where they can and must not report a key that disagrees as a match.
+- `0.1` and `0.2` events are unchanged and stay valid under their own version.

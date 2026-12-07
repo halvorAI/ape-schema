@@ -1,19 +1,21 @@
-# Agent Payment Event (APE) v0.2
+# Agent Payment Event (APE) v0.3
 
 <p>
 <a href="https://github.com/halvorAI/ape-schema/actions/workflows/conformance.yml"><img height="16" alt="Conformance" src="https://github.com/halvorAI/ape-schema/actions/workflows/conformance.yml/badge.svg"></a>
-<a href="https://schema.halvorai.com/ape/v0.2.json"><img height="16" alt="JSON Schema 2020-12" src="https://img.shields.io/badge/JSON%20Schema-2020--12-4A6100?style=flat-square"></a>
+<a href="https://schema.halvorai.com/ape/v0.3.json"><img height="16" alt="JSON Schema 2020-12" src="https://img.shields.io/badge/JSON%20Schema-2020--12-4A6100?style=flat-square"></a>
 <a href="https://github.com/halvorAI/ape-schema/blob/main/LICENSE"><img height="16" alt="License" src="https://img.shields.io/badge/license-Apache--2.0-4A6100?style=flat-square"></a>
-<a href="https://github.com/halvorAI/ape-schema"><img height="16" alt="APE v0.2" src="https://img.shields.io/badge/APE-v0.2-C6F432?style=flat-square&labelColor=1C1C1C"></a>
+<a href="https://github.com/halvorAI/ape-schema"><img height="16" alt="APE v0.3" src="https://img.shields.io/badge/APE-v0.3-C6F432?style=flat-square&labelColor=1C1C1C"></a>
 </p>
 
-An open, rail-neutral record of one AI agent payment: which agent paid, for whom, on whose instruction, on which rail, and the network proofs that came with it.
+An open, rail-neutral record of one AI agent payment: which agent paid, for whom, under which committed instruction, on which rail, and the network proofs that came with it.
 
 It's for anyone who produces or receives agent payment records: agent wallets, agent cards, agentic checkout, payment processors, and the risk and compliance teams at the banks behind them. It is not tied to HalvorAI; we want the schema to be shared.
 
 <p align="center"><img src="assets/figures/fields.svg" alt="One APE event inside a signed envelope. Header fields: ape_version, id, type, occurred_at, environment. Who paid: agent and owner (required), instruction. What was paid: payment and payee (required), instrument. Proof: source (required, who signed) and evidence, the network proofs attached verbatim such as an AP2 mandate, Verifiable Intent, a Visa TAP signature or an x402 payload. Links: related and labels. The envelope's sig is a detached JWS (EdDSA) over the JCS canonical form of the event."></p>
 
-Canonical URL: `https://schema.halvorai.com/ape/v0.2.json`. Source: [`ape/v0.2.json`](ape/v0.2.json). v0.1 stays published at `https://schema.halvorai.com/ape/v0.1.json`, and every v0.1 event is still valid.
+Canonical URL: `https://schema.halvorai.com/ape/v0.3.json`. Source: [`ape/v0.3.json`](ape/v0.3.json). v0.1 and v0.2 stay published at `https://schema.halvorai.com/ape/v0.1.json` and `/ape/v0.2.json`, and every v0.1 and v0.2 event is still valid under its own version.
+
+**New in v0.3** (two rules and a few optional fields; see [`CHANGELOG.md`](CHANGELOG.md)): an event must declare in `attribution_gaps` the instruction, owner or agent it leaves out, so silence means nothing is missing; and `agent.key_thumbprint` is an RFC 7638 JWK thumbprint. Optional: `payment.join_key` to match the payer's and the payee's record, `payment.settled_at` from the rail, `source.stream_id` / `seq` / `prev_hash` to chain a producer's stream, and `agent.payment_addresses`. [What a record proves](#what-a-record-proves-and-what-it-does-not) says what an APE record can and cannot show.
 
 **New in v0.2** (all optional; see [`CHANGELOG.md`](CHANGELOG.md)):
 - **Who saw the payment.** An unknown owner type, `attribution_gaps` and `source.perspective`.
@@ -27,9 +29,9 @@ Canonical URL: `https://schema.halvorai.com/ape/v0.2.json`. Source: [`ape/v0.2.j
 Validate an example event against the published schema. You need Node.js 18 or later; there is nothing to clone:
 
 ```bash
-curl -sO https://schema.halvorai.com/ape/v0.2.json
+curl -sO https://schema.halvorai.com/ape/v0.3.json
 curl -sO https://raw.githubusercontent.com/halvorAI/ape-schema/main/examples/x402-settled.json
-npx -y -p ajv-cli@5 -p ajv-formats@3 ajv validate --spec=draft2020 --strict=false -c ajv-formats -s v0.2.json -d x402-settled.json
+npx -y -p ajv-cli@5 -p ajv-formats@3 ajv validate --spec=draft2020 --strict=false -c ajv-formats -s v0.3.json -d x402-settled.json
 ```
 
 ```text
@@ -150,7 +152,7 @@ data/payment/amount/value must be string
 ```js
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import schema from './ape/v0.2.json' with { type: 'json' };
+import schema from './ape/v0.3.json' with { type: 'json' };
 
 const ajv = new Ajv2020({ strict: false });
 addFormats(ajv);
@@ -173,7 +175,7 @@ npm ci && npm test
 ```
 
 ```text
-All 82 conformance checks passed.
+All 88 conformance checks passed.
 ```
 
 ## Design goals
@@ -185,9 +187,21 @@ All 82 conformance checks passed.
 5. Tamper-evident: producers sign each event; receivers chain them.
 6. Privacy by default: instructions are a hash plus an optional redacted summary; card numbers never appear.
 
+## What a record proves, and what it does not
+
+These limits were set out in an independent review of v0.2 by SHado ([@dak_shado](https://x.com/dak_shado)).
+
+- **Instruction.** An event carries a hash of the instruction, not its text. It shows the payment was made under a committed instruction. Whether the payment stayed inside what the owner asked for can be checked only when the owner discloses the text, or when the network mandate (AP2, Verifiable Intent) travels as evidence and its limits are checked.
+- **Gaps.** Before v0.3, an event could leave out its instruction without saying so. A receiver should report a missing field with no `attribution_gaps` entry as undeclared, never as complete.
+- **Identity.** `agent.id` is the producer's own name for the agent. It is bound to a key only when the event carries `agent.key_thumbprint` and a verifier checks it against the key in a mandate (`cnf.jwk`), or when `agent.kya` names an identity provider whose attestation is checked. The event signature proves which source sent the event, not which agent acted. A payee-side record sees a wallet, not an agent; from v0.3 a producer can list the wallets an agent pays from in `agent.payment_addresses`, which is the producer's claim, not a proof of control. An event with neither `agent.key_thumbprint` nor `agent.kya` is unbound: HalvorAI evidence packs say `identity: unbound` for it rather than leaving it blank.
+- **Time.** `occurred_at` is the producer's clock. From v0.3, `payment.settled_at` carries the rail's own time and `settled_at_source` says whether it came from a block, the card network or a processor.
+- **Tamper evidence.** Signatures and a receiver's hash chain show that events were not changed after they were received. They cannot show that a producer reported every payment. From v0.3 a producer can chain its own stream with `source.stream_id`, `seq` and `prev_hash`, so a receiver sees an event that never arrived or was changed after the next one was made. Payments the producer never recorded still leave no trace.
+- **Joining two sides.** A payer-side and a payee-side record with the same `payment.payment_id` (for x402, network and EIP-3009 nonce) or the same `payment.checkout_digest` are matched on a shared payment id. From v0.3 both sides can carry `payment.join_key`, derived from the rail (`x402:`, `card:`, `bank:` or `checkout:`), so card and bank records can be matched too. The prefix must suit the rail (`x402:` on x402, `card:` on card and Stripe, `bank:` on bank transfers, `checkout:` on any rail and the only one for stablecoin and MPP), and a receiver must recompute the key from the rail ids in the event and not report a key that disagrees as a match. That is a match, not a proof that both describe one transfer, until the rail's own record is checked.
+- **Evidence.** Network proofs (AP2, Verifiable Intent, TAP, x402 payment payloads) can be checked by anyone. Stripe objects, MPP receipts, agentic token metadata, x402 settlement responses, on-chain receipts and tool responses are what the producer or facilitator reported, and should be shown as asserted. `payee.receipt_key` is carried, not verified.
+
 ## Signing
 
-An envelope is `{ "event": { ... }, "sig": "<detached JWS>" }`. The JWS header is `{"alg":"EdDSA","kid":"<source id>","typ":"ape+jws","ape":"0.2"}` (`ape` is the event's `ape_version`) and the payload is the RFC 8785 (JCS) canonical form of `event`, detached per RFC 7515 Appendix F.
+An envelope is `{ "event": { ... }, "sig": "<detached JWS>" }`. The JWS header is `{"alg":"EdDSA","kid":"<source id>","typ":"ape+jws","ape":"0.3"}` (`ape` is the event's `ape_version`) and the payload is the RFC 8785 (JCS) canonical form of `event`, detached per RFC 7515 Appendix F.
 
 <a name="validate-an-event"></a>
 
@@ -211,7 +225,7 @@ The `sha256` values in the examples are placeholders; real events carry the dige
 Projects that emit or accept APE events can show it with this badge:
 
 ```markdown
-[![APE v0.2](https://img.shields.io/badge/APE-v0.2-C6F432?style=flat-square&labelColor=1C1C1C)](https://github.com/halvorAI/ape-schema)
+[![APE v0.3](https://img.shields.io/badge/APE-v0.3-C6F432?style=flat-square&labelColor=1C1C1C)](https://github.com/halvorAI/ape-schema)
 ```
 
 ## Contributing

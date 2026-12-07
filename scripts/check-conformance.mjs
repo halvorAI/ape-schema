@@ -12,6 +12,7 @@ const ajv = new Ajv2020({ strict: false, allErrors: true });
 addFormats(ajv);
 const validate01 = ajv.compile(read('ape/v0.1.json'));
 const validate02 = ajv.compile(read('ape/v0.2.json'));
+const validate03 = ajv.compile(read('ape/v0.3.json'));
 
 // The free-text fields, exactly as docs/FIELDS.md lists them.
 function freeText(event) {
@@ -56,7 +57,8 @@ function containsPan(text) {
 
 /** 'valid', or the first rule an event breaks: 'schema' or 'pan'. */
 function verdict(event) {
-  const validate = event.ape_version === '0.2' ? validate02 : validate01;
+  const validate =
+    event.ape_version === '0.3' ? validate03 : event.ape_version === '0.2' ? validate02 : validate01;
   if (!validate(event)) return { result: 'schema', why: ajv.errorsText(validate.errors) };
   const hit = freeText(event).find(([, text]) => containsPan(text));
   if (hit) return { result: 'pan', why: `card number in ${hit[0]}` };
@@ -118,8 +120,20 @@ if (failures.length > 0) {
 }
 console.log(`All ${passed} conformance checks passed.`);
 
+/** The event without the v0.3 optional fields, which a 0.1 or 0.2 event may not carry. */
+function withoutV03Fields(event) {
+  const { stream_id, seq, prev_hash, ...source } = event.source;
+  const { payment_addresses, ...agent } = event.agent;
+  const out = { ...event, source, agent };
+  if (event.payment) {
+    const { join_key, settled_at, settled_at_source, ...payment } = event.payment;
+    out.payment = payment;
+  }
+  return out;
+}
+
 for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((f) => f.endsWith('.json') && !f.includes('.v0.2.'))) {
-  const event = { ...read(`examples/${file}`), ape_version: '0.2' };
+  const event = { ...withoutV03Fields(read(`examples/${file}`)), ape_version: '0.2' };
   if (!validate02(event)) {
     console.error(`examples/${file} as 0.2: ${ajv.errorsText(validate02.errors)}`);
     process.exitCode = 1;
@@ -129,6 +143,52 @@ for (const file of readdirSync(new URL('../examples', import.meta.url)).filter((
   const mixed = { ...read('examples/x402-settled.json'), source: { ...read('examples/x402-settled.json').source, perspective: 'payer' } };
   if (validate01(mixed)) {
     console.error('a 0.1 event with source.perspective passed ape/v0.1.json');
+    process.exitCode = 1;
+  }
+}
+
+{
+  // v0.3: leaving out a gap, or a malformed thumbprint, fails v0.3 but not v0.2.
+  const seller = read('examples/x402-settled-payee-observed.v0.3.json');
+  const undeclared = { ...seller, attribution_gaps: seller.attribution_gaps.filter((g) => g.field !== 'owner') };
+  const badThumbprint = { ...seller, agent: { ...seller.agent, key_thumbprint: 'not-a-thumbprint' } };
+  for (const [name, event] of [['undeclared owner gap', undeclared], ['malformed thumbprint', badThumbprint]]) {
+    if (validate03(event)) {
+      console.error(`v0.3 accepted an event with an ${name}`);
+      process.exitCode = 1;
+    }
+  }
+  if (!validate02({ ...withoutV03Fields(undeclared), ape_version: '0.2' })) {
+    console.error('v0.2 refused an event that is valid under v0.2');
+    process.exitCode = 1;
+  }
+}
+
+{
+  // v0.3 optional fields: their rules hold, and a 0.2 event may not carry them.
+  const payer = read('examples/stablecoin-settled-payer-side.v0.3.json');
+  const src = payer.source;
+  const { prev_hash, ...noPrev } = src;
+  const { seq, ...noSeq } = src;
+  const { settled_at_source, ...noSource } = payer.payment;
+  const broken = [
+    ['seq without prev_hash', { ...payer, source: noPrev }],
+    ['stream_id without seq', { ...payer, source: noSeq }],
+    ['prev_hash at seq 1', { ...payer, source: { ...src, seq: 1 } }],
+    ['settled_at without its source', { ...payer, payment: noSource }],
+    ['malformed join_key', { ...payer, payment: { ...payer.payment, join_key: 'X402 nonce' } }],
+    ['an x402 join_key on a stablecoin payment', { ...payer, payment: { ...payer.payment, join_key: 'x402:eip155:8453:0xab' } }],
+    ['a bank join_key on a stablecoin payment', { ...payer, payment: { ...payer.payment, join_key: 'bank:E2E-1' } }],
+    ['a card join_key on an x402 payment', (() => { const e = read('examples/x402-settled-payee-observed.v0.3.json'); return { ...e, payment: { ...e.payment, join_key: 'card:583012' } }; })()],
+  ];
+  for (const [name, event] of broken) {
+    if (validate03(event)) {
+      console.error(`v0.3 accepted an event with ${name}`);
+      process.exitCode = 1;
+    }
+  }
+  if (validate02({ ...payer, ape_version: '0.2' })) {
+    console.error('v0.2 accepted an event that uses v0.3 fields');
     process.exitCode = 1;
   }
 }
