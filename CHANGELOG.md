@@ -2,6 +2,10 @@
 
 All notable changes to the Agent Payment Event (APE) schema. Versions follow `MAJOR.MINOR`; minor versions only add optional fields. Until v1.0, a minor version may still make breaking changes, and the changelog will say so.
 
+## Unreleased
+
+- **Docs:** how a receiver should report the mandate of a payment under an instruction (`evidence`, `declared:<reason>` or `undeclared`). The v0.3 rule that silence means "nothing is missing" covers the instruction, owner and agent, not the mandate. No schema change.
+
 ## 0.3.0
 
 Adds two rules and a few optional fields, after an external review found that the record could claim more than it proves. **Breaking for producers that move to `0.3`:** an event that leaves out its instruction, owner or agent must now say so. `0.1` and `0.2` events are unchanged and stay valid under their own version; receivers accept all three.
