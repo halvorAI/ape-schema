@@ -47,6 +47,15 @@ x402-settled.json invalid
 data/payment/amount/value must be string
 ```
 
+To check your own events, clone this repository. The command picks the schema for each event's `ape_version` and also applies the card-number rule in [`docs/FIELDS.md`](docs/FIELDS.md), which JSON Schema cannot express:
+
+```bash
+npm ci
+npm run validate -- path/to/event.json
+```
+
+It prints `valid`, or the rule the event broke (`schema` or `pan`) and why, and exits non-zero.
+
 <details>
 <summary><b>The full example event</b> (x402, settled)</summary>
 
@@ -219,7 +228,7 @@ The `sha256` values in the examples are placeholders; real events carry the dige
 | Look up a field and its rules | [`docs/FIELDS.md`](docs/FIELDS.md), generated from the schema |
 | Map my rail: AP2, Mastercard Verifiable Intent, Visa TAP, x402 v2, MPP or Stripe | [`docs/MAPPINGS.md`](docs/MAPPINGS.md) |
 | Build an SDK that emits APE events (redaction, signing, delivery, spool) | [`docs/SDK.md`](docs/SDK.md) |
-| See complete events: x402 settled, Stripe Issuing with AP2 and TAP, Stripe failed | [`examples/`](examples/) |
+| See complete events: x402 settled, MPP settled, Stripe Issuing with AP2 and TAP, Stripe failed, refunded and disputed | [`examples/`](examples/) |
 | Emit APE events from Node.js or Python today | [`@halvorai/ingest`](https://github.com/halvorAI/ingest-js), [`halvorai-ingest`](https://github.com/halvorAI/ingest-python) |
 | Propose a field or a mapping | [Open an issue](https://github.com/halvorAI/ape-schema/issues) |
 

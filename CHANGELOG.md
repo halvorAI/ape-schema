@@ -4,6 +4,8 @@ All notable changes to the Agent Payment Event (APE) schema. Versions follow `MA
 
 ## Unreleased
 
+- **Tools:** `npm run validate -- event.json` checks any event file against its schema version and the card-number rule. No schema change.
+- **Examples:** MPP settled, Stripe refunded and Stripe disputed.
 - **Docs:** how a receiver should report the mandate of a payment under an instruction (`evidence`, `declared:<reason>` or `undeclared`). The v0.3 rule that silence means "nothing is missing" covers the instruction, owner and agent, not the mandate. No schema change.
 
 ## 0.3.0

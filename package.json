@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Checks APE conformance cases and test vectors against ape/v0.1.json.",
   "scripts": {
-    "test": "node scripts/check-conformance.mjs"
+    "test": "node scripts/check-conformance.mjs",
+    "validate": "node scripts/validate.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

@@ -1,0 +1,72 @@
+{
+  "ape_version": "0.1",
+  "id": "evt_01JA9M2P4Q6R8S0T2V4W6X8Y0Z",
+  "type": "payment.settled",
+  "occurred_at": "2026-10-18T13:47:29.000Z",
+  "environment": "test",
+  "source": {
+    "id": "src_01JA9K1L3M5N7P9Q1R3S5T7V9W",
+    "sdk": "@halvorai/ingest@0.1.0",
+    "adapter": "mpp-server"
+  },
+  "agent": {
+    "id": "agt_research_07",
+    "name": "Market research agent"
+  },
+  "owner": {
+    "id": "own_acme_ltd",
+    "type": "business",
+    "display_name": "Acme Analytics Ltd",
+    "country": "US"
+  },
+  "instruction": {
+    "id": "ins_5604",
+    "hash": "sha256:ea7d0268a0765956d72c8c5cf8976f5cfb2f0061ecb807b22bc36e2ac0a2b6ad",
+    "summary": "Fetch the current US port congestion report."
+  },
+  "payment": {
+    "payment_id": "mpp:tempo:0x7d3c5b1a9f8e6d4c2b0a1f3e5d7c9b8a6f4e2d0c1b3a5f7e9d8c6b4a2f0e1d3c",
+    "rail": "mpp",
+    "amount": {
+      "value": "50000",
+      "unit": "atomic",
+      "asset": {
+        "network": "tempo:mainnet",
+        "address": "0x20c0000000000000000000000000000000000001",
+        "symbol": "USD",
+        "decimals": 6
+      }
+    },
+    "status": "settled",
+    "description": "Port congestion report, 1 request",
+    "rail_ref": {
+      "method": "tempo",
+      "challenge_id": "ch_mpp_7Kq2Vn9x",
+      "tx_hash": "0x7d3c5b1a9f8e6d4c2b0a1f3e5d7c9b8a6f4e2d0c1b3a5f7e9d8c6b4a2f0e1d3c"
+    }
+  },
+  "payee": {
+    "type": "wallet",
+    "name": "api.example-ports.com",
+    "wallet": {
+      "network": "tempo:mainnet",
+      "address": "0x4f1e2d3c5b6a79880716253443526170f9e8d7c6"
+    }
+  },
+  "evidence": [
+    {
+      "kind": "mpp.receipt",
+      "format": "json",
+      "value": {
+        "method": "tempo",
+        "reference": "0x7d3c5b1a9f8e6d4c2b0a1f3e5d7c9b8a6f4e2d0c1b3a5f7e9d8c6b4a2f0e1d3c",
+        "status": "success",
+        "timestamp": "2026-10-18T13:47:29Z"
+      },
+      "sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "labels": {
+    "mpp_intent": "charge"
+  }
+}
